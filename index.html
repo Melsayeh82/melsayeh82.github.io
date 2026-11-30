@@ -19,10 +19,120 @@
     <meta name="twitter:title" content="لوحة تقييم أداء الفرع" />
     <meta name="twitter:description" content="نتائج الأداء الشهرية حسب الإدارة والموظف. نسخة تجريبية بأسماء وأرقام افتراضية." />
     <meta name="twitter:image" content="https://melsayeh82.github.io/og.png" />
+    <meta name="theme-color" content="#7c3aed" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="تقييم الفرع" />
     <script type="module" crossorigin src="./assets/index-DNR3-VVM.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BSGpmNnj.css">
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      (function () {
+        if ("serviceWorker" in navigator) {
+          window.addEventListener("load", function () {
+            navigator.serviceWorker.register("./sw.js").catch(function () {});
+          });
+        }
+
+        var deferredPrompt = null;
+        var btn = null;
+        var tip = null;
+
+        function isIOS() {
+          return /iphone|ipad|ipod/i.test(navigator.userAgent);
+        }
+        function isInStandalone() {
+          return (
+            window.matchMedia("(display-mode: standalone)").matches ||
+            window.navigator.standalone === true
+          );
+        }
+        function dismissed() {
+          try {
+            return sessionStorage.getItem("pwa-install-dismissed") === "1";
+          } catch (e) {
+            return false;
+          }
+        }
+        function dismiss() {
+          try {
+            sessionStorage.setItem("pwa-install-dismissed", "1");
+          } catch (e) {}
+          if (btn) btn.remove();
+          if (tip) tip.remove();
+          btn = tip = null;
+        }
+        function removeTip() {
+          if (tip) tip.remove();
+          tip = null;
+        }
+        function showIosTip() {
+          if (tip) {
+            removeTip();
+            return;
+          }
+          tip = document.createElement("div");
+          tip.style.cssText =
+            "position:fixed;bottom:74px;left:50%;transform:translateX(-50%);z-index:99999;" +
+            "background:#251f21;color:#fff;padding:10px 16px;border-radius:12px;" +
+            "font-size:13px;font-weight:600;line-height:1.7;text-align:center;direction:rtl;" +
+            "box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:82vw;";
+          tip.textContent =
+            "من سفاري: اضغط زر المشاركة ثم اختر «إضافة إلى الشاشة الرئيسية»";
+          document.body.appendChild(tip);
+        }
+        function showButton(mode) {
+          if (btn || isInStandalone() || dismissed()) return;
+          btn = document.createElement("button");
+          btn.type = "button";
+          btn.style.cssText =
+            "position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;" +
+            "display:flex;align-items:center;gap:8px;border:0;border-radius:999px;" +
+            "padding:11px 20px;font-family:inherit;font-size:15px;font-weight:700;color:#fff;" +
+            "background:linear-gradient(135deg,#7c3aed,#db2777);cursor:pointer;direction:rtl;" +
+            "box-shadow:0 6px 20px rgba(124,58,237,.45);";
+          var label = document.createElement("span");
+          label.textContent = "ثبّت التطبيق";
+          var x = document.createElement("span");
+          x.textContent = "×";
+          x.style.cssText =
+            "margin-inline-start:6px;padding:0 6px;font-size:16px;line-height:1;opacity:.75;";
+          x.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            dismiss();
+          });
+          btn.appendChild(label);
+          btn.appendChild(x);
+          btn.addEventListener("click", function () {
+            if (mode === "prompt" && deferredPrompt) {
+              deferredPrompt.prompt();
+              deferredPrompt.userChoice.finally(function () {
+                deferredPrompt = null;
+              });
+            } else {
+              showIosTip();
+            }
+          });
+          document.body.appendChild(btn);
+        }
+
+        window.addEventListener("beforeinstallprompt", function (e) {
+          e.preventDefault();
+          deferredPrompt = e;
+          showButton("prompt");
+        });
+        window.addEventListener("appinstalled", function () {
+          dismiss();
+        });
+        window.addEventListener("load", function () {
+          if (isIOS() && !isInStandalone() && !dismissed()) showButton("ios");
+        });
+      })();
+    </script>
   </body>
 </html>
